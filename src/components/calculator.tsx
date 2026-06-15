@@ -10,10 +10,16 @@ interface CalculatorProps {
 
 export function Calculator({ onUnlock, secretCode }: CalculatorProps) {
   const [display, setDisplay] = useState('0');
-  const [equation, setEquation] = useState('');
   const [lastValue, setLastValue] = useState<number | null>(null);
   const [operator, setOperator] = useState<string | null>(null);
   const [shouldReset, setShouldReset] = useState(false);
+  const [isRad, setIsRad] = useState(true);
+
+  const formatResult = (num: number): string => {
+    // Handle floating point precision issues and avoid overly long strings
+    const result = Number(num.toPrecision(12));
+    return String(result);
+  };
 
   const handleNumber = (num: string) => {
     if (display === '0' || shouldReset) {
@@ -31,7 +37,7 @@ export function Calculator({ onUnlock, secretCode }: CalculatorProps) {
     } else if (operator) {
       const result = calculate(lastValue, current, operator);
       setLastValue(result);
-      setDisplay(String(result));
+      setDisplay(formatResult(result));
     }
     setOperator(op);
     setShouldReset(true);
@@ -43,8 +49,37 @@ export function Calculator({ onUnlock, secretCode }: CalculatorProps) {
       case '-': return a - b;
       case '*': return a * b;
       case '/': return a / b;
+      case '^': return Math.pow(a, b);
       default: return b;
     }
+  };
+
+  const handleScientific = (fn: string) => {
+    const current = parseFloat(display);
+    let result = 0;
+    const val = isRad ? current : (current * Math.PI) / 180;
+
+    switch (fn) {
+      case 'sin': result = Math.sin(val); break;
+      case 'cos': result = Math.cos(val); break;
+      case 'tan': result = Math.tan(val); break;
+      case 'sqrt': result = Math.sqrt(current); break;
+      case 'log': result = Math.log10(current); break;
+      case 'ln': result = Math.log(current); break;
+      case 'sqr': result = current * current; break;
+      case 'exp': result = Math.exp(current); break;
+      case 'inv': result = 1 / current; break;
+      default: return;
+    }
+
+    setDisplay(formatResult(result));
+    setShouldReset(true);
+  };
+
+  const handleConstant = (constant: string) => {
+    if (constant === 'pi') setDisplay(formatResult(Math.PI));
+    if (constant === 'e') setDisplay(formatResult(Math.E));
+    setShouldReset(true);
   };
 
   const handleEquals = () => {
@@ -57,7 +92,7 @@ export function Calculator({ onUnlock, secretCode }: CalculatorProps) {
     if (!operator || lastValue === null) return;
     const current = parseFloat(display);
     const result = calculate(lastValue, current, operator);
-    setDisplay(String(result));
+    setDisplay(formatResult(result));
     setLastValue(null);
     setOperator(null);
     setShouldReset(true);
@@ -71,44 +106,72 @@ export function Calculator({ onUnlock, secretCode }: CalculatorProps) {
   };
 
   const buttons = [
-    { label: 'C', onClick: handleClear, className: 'text-accent' },
-    { label: '/', onClick: () => handleOperator('/'), className: 'text-primary' },
-    { label: '*', onClick: () => handleOperator('*'), className: 'text-primary' },
-    { label: '-', onClick: () => handleOperator('-'), className: 'text-primary' },
+    // Row 1: Scientific Basics
+    { label: 'Rad', onClick: () => setIsRad(!isRad), className: cn('text-xs', isRad ? 'text-primary' : 'text-muted-foreground') },
+    { label: 'sin', onClick: () => handleScientific('sin'), className: 'text-primary/80 text-sm' },
+    { label: 'cos', onClick: () => handleScientific('cos'), className: 'text-primary/80 text-sm' },
+    { label: 'tan', onClick: () => handleScientific('tan'), className: 'text-primary/80 text-sm' },
+    { label: 'π', onClick: () => handleConstant('pi'), className: 'text-primary/80 text-sm' },
+    
+    // Row 2: Advanced Math
+    { label: '√', onClick: () => handleScientific('sqrt'), className: 'text-primary/80 text-sm' },
+    { label: 'x²', onClick: () => handleScientific('sqr'), className: 'text-primary/80 text-sm' },
+    { label: 'xʸ', onClick: () => handleOperator('^'), className: 'text-primary/80 text-sm' },
+    { label: 'log', onClick: () => handleScientific('log'), className: 'text-primary/80 text-sm' },
+    { label: 'ln', onClick: () => handleScientific('ln'), className: 'text-primary/80 text-sm' },
+
+    // Row 3: Standard Top
+    { label: 'C', onClick: handleClear, className: 'text-destructive font-bold' },
+    { label: 'e', onClick: () => handleConstant('e'), className: 'text-primary/80 text-sm' },
+    { label: '1/x', onClick: () => handleScientific('inv'), className: 'text-primary/80 text-sm' },
+    { label: '/', onClick: () => handleOperator('/'), className: 'text-accent font-bold' },
+    { label: '*', onClick: () => handleOperator('*'), className: 'text-accent font-bold' },
+
+    // Row 4: Numbers 7-9
     { label: '7', onClick: () => handleNumber('7') },
     { label: '8', onClick: () => handleNumber('8') },
     { label: '9', onClick: () => handleNumber('9') },
-    { label: '+', onClick: () => handleOperator('+'), className: 'text-primary row-span-2' },
+    { label: '-', onClick: () => handleOperator('-'), className: 'text-accent font-bold' },
+    { label: '(', onClick: () => {}, className: 'opacity-50 cursor-not-allowed' },
+
+    // Row 5: Numbers 4-6
     { label: '4', onClick: () => handleNumber('4') },
     { label: '5', onClick: () => handleNumber('5') },
     { label: '6', onClick: () => handleNumber('6') },
+    { label: '+', onClick: () => handleOperator('+'), className: 'text-accent font-bold' },
+    { label: ')', onClick: () => {}, className: 'opacity-50 cursor-not-allowed' },
+
+    // Row 6: Bottom
     { label: '1', onClick: () => handleNumber('1') },
     { label: '2', onClick: () => handleNumber('2') },
     { label: '3', onClick: () => handleNumber('3') },
-    { label: '=', onClick: handleEquals, className: 'bg-primary text-primary-foreground row-span-2' },
-    { label: '0', onClick: () => handleNumber('0'), className: 'col-span-2' },
+    { label: '0', onClick: () => handleNumber('0') },
     { label: '.', onClick: () => handleNumber('.') },
+
+    // Equals (Wide)
+    { label: '=', onClick: handleEquals, className: 'bg-primary text-primary-foreground col-span-5 rounded-2xl h-14 text-2xl mt-2' },
   ];
 
   return (
-    <div className="flex flex-col h-full w-full max-w-md mx-auto bg-background p-4 safe-area-bottom">
-      <div className="flex-1 flex flex-col justify-end items-end p-6 mb-8 bg-card rounded-2xl shadow-inner border border-white/5">
-        <div className="text-muted-foreground text-sm font-body h-6 truncate">
-          {lastValue !== null ? `${lastValue} ${operator || ''}` : ''}
+    <div className="flex flex-col h-full w-full max-w-lg mx-auto bg-background p-4 safe-area-bottom">
+      <div className="flex-1 flex flex-col justify-end items-end p-6 mb-6 bg-card rounded-2xl shadow-inner border border-white/5 overflow-hidden">
+        <div className="text-muted-foreground text-xs font-mono h-5 flex items-center gap-2">
+          {isRad ? 'RAD' : 'DEG'}
+          {lastValue !== null ? `| ${lastValue} ${operator || ''}` : ''}
         </div>
-        <div className="text-6xl font-headline font-light tracking-tight truncate w-full text-right overflow-hidden">
+        <div className="text-5xl font-headline font-light tracking-tight truncate w-full text-right overflow-hidden mt-1">
           {display}
         </div>
       </div>
 
-      <div className="grid grid-cols-4 grid-rows-5 gap-3 h-[60%]">
+      <div className="grid grid-cols-5 gap-2 h-[65%]">
         {buttons.map((btn, i) => (
           <button
             key={i}
             onClick={btn.onClick}
             className={cn(
-              "flex items-center justify-center rounded-2xl text-xl font-headline transition-all active:scale-95 duration-75",
-              "bg-secondary/40 hover:bg-secondary/60 text-foreground border border-white/5",
+              "flex items-center justify-center rounded-xl text-lg font-headline transition-all active:scale-95 duration-75",
+              "bg-secondary/30 hover:bg-secondary/50 text-foreground border border-white/5 h-12",
               btn.className
             )}
           >

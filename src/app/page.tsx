@@ -1,19 +1,53 @@
-
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Calculator } from '@/components/calculator';
 import { SecureChat } from '@/components/secure-chat';
 import { AuthScreen } from '@/components/auth-screen';
-import { useUser, FirebaseClientProvider, initializeFirebase } from '@/firebase';
+import { useUser, FirebaseClientProvider, initializeFirebase, useFirestore, useCollection } from '@/firebase';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import { Toaster } from '@/components/ui/toaster';
+import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 
 const { firebaseApp, firestore, auth } = initializeFirebase();
 
 function AppContent() {
   const { user, loading } = useUser();
+  const db = useFirestore();
+  const { toast } = useToast();
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
+  const [decoyTrigger, setDecoyTrigger] = useState(0);
+
+  // Listen for new messages to trigger discreet notification
+  const messagesQuery = useMemo(() => {
+    if (!db) return null;
+    return query(
+      collection(db, 'messages'),
+      orderBy('timestamp', 'desc'),
+      limit(1)
+    );
+  }, [db]);
+
+  const { data: latestMessages } = useCollection(messagesQuery);
+
+  useEffect(() => {
+    if (latestMessages && latestMessages.length > 0) {
+      const latest = latestMessages[0];
+      // Only notify if it's a new message and we aren't the sender
+      if (user && latest.senderId !== user.uid) {
+        toast({
+          title: "Protocol Alert",
+          description: "ur calcution is ready",
+          onClick: () => {
+            setIsUnlocked(false);
+            setDecoyTrigger(prev => prev + 1);
+          },
+        });
+      }
+    }
+  }, [latestMessages, user, toast]);
 
   const lockApplication = () => {
     setIsUnlocked(false);
@@ -37,7 +71,11 @@ function AppContent() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [isUnlocked]);
 
-  if (loading) return <div className="h-screen w-full bg-background flex items-center justify-center font-headline animate-pulse uppercase tracking-widest text-primary">Initializing Neural Link...</div>;
+  if (loading) return (
+    <div className="h-screen w-full bg-background flex items-center justify-center font-headline animate-pulse uppercase tracking-widest text-primary">
+      Initializing Neural Link...
+    </div>
+  );
 
   return (
     <main className={cn(
@@ -45,7 +83,7 @@ function AppContent() {
       transitioning ? "blur-transition-enter blur-transition-active" : ""
     )}>
       {!isUnlocked ? (
-        <Calculator onUnlock={handleUnlock} secretCode="12345" />
+        <Calculator onUnlock={handleUnlock} secretCode="12345" decoyTrigger={decoyTrigger} />
       ) : !user ? (
         <AuthScreen onBack={lockApplication} />
       ) : (
@@ -59,6 +97,7 @@ function AppContent() {
           title="Rapid Mask"
         />
       )}
+      <Toaster />
     </main>
   );
 }

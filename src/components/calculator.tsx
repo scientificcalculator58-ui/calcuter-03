@@ -6,17 +6,36 @@ import { cn } from '@/lib/utils';
 interface CalculatorProps {
   onUnlock: () => void;
   secretCode: string;
+  decoyTrigger?: number;
 }
 
-export function Calculator({ onUnlock, secretCode }: CalculatorProps) {
+export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorProps) {
   const [display, setDisplay] = useState('0');
   const [lastValue, setLastValue] = useState<number | null>(null);
   const [operator, setOperator] = useState<string | null>(null);
   const [shouldReset, setShouldReset] = useState(false);
   const [isRad, setIsRad] = useState(true);
 
+  // Decoy logic for notifications
+  useEffect(() => {
+    if (decoyTrigger && decoyTrigger > 0) {
+      const decoys = [
+        '3.14159265',
+        '2.71828182',
+        '0.86602540',
+        '0.70710678',
+        '1.61803398',
+        '1024.0000',
+        '42.000000',
+        '0.50000000'
+      ];
+      const randomDecoy = decoys[Math.floor(Math.random() * decoys.length)];
+      setDisplay(randomDecoy);
+      setShouldReset(true);
+    }
+  }, [decoyTrigger]);
+
   const formatResult = (num: number): string => {
-    // Handle floating point precision issues and avoid overly long strings
     const result = Number(num.toPrecision(12));
     return String(result);
   };
@@ -83,7 +102,6 @@ export function Calculator({ onUnlock, secretCode }: CalculatorProps) {
   };
 
   const handleEquals = () => {
-    // Hidden Trigger Logic
     if (display === secretCode) {
       onUnlock();
       return;
@@ -106,49 +124,42 @@ export function Calculator({ onUnlock, secretCode }: CalculatorProps) {
   };
 
   const buttons = [
-    // Row 1: Scientific Basics
     { label: 'Rad', onClick: () => setIsRad(!isRad), className: cn('text-xs', isRad ? 'text-primary' : 'text-muted-foreground') },
     { label: 'sin', onClick: () => handleScientific('sin'), className: 'text-primary/80 text-sm' },
     { label: 'cos', onClick: () => handleScientific('cos'), className: 'text-primary/80 text-sm' },
     { label: 'tan', onClick: () => handleScientific('tan'), className: 'text-primary/80 text-sm' },
     { label: 'π', onClick: () => handleConstant('pi'), className: 'text-primary/80 text-sm' },
     
-    // Row 2: Advanced Math
     { label: '√', onClick: () => handleScientific('sqrt'), className: 'text-primary/80 text-sm' },
     { label: 'x²', onClick: () => handleScientific('sqr'), className: 'text-primary/80 text-sm' },
     { label: 'xʸ', onClick: () => handleOperator('^'), className: 'text-primary/80 text-sm' },
     { label: 'log', onClick: () => handleScientific('log'), className: 'text-primary/80 text-sm' },
     { label: 'ln', onClick: () => handleScientific('ln'), className: 'text-primary/80 text-sm' },
 
-    // Row 3: Standard Top
     { label: 'C', onClick: handleClear, className: 'text-destructive font-bold' },
     { label: 'e', onClick: () => handleConstant('e'), className: 'text-primary/80 text-sm' },
     { label: '1/x', onClick: () => handleScientific('inv'), className: 'text-primary/80 text-sm' },
     { label: '/', onClick: () => handleOperator('/'), className: 'text-accent font-bold' },
     { label: '*', onClick: () => handleOperator('*'), className: 'text-accent font-bold' },
 
-    // Row 4: Numbers 7-9
     { label: '7', onClick: () => handleNumber('7') },
     { label: '8', onClick: () => handleNumber('8') },
     { label: '9', onClick: () => handleNumber('9') },
     { label: '-', onClick: () => handleOperator('-'), className: 'text-accent font-bold' },
     { label: '(', onClick: () => {}, className: 'opacity-50 cursor-not-allowed' },
 
-    // Row 5: Numbers 4-6
     { label: '4', onClick: () => handleNumber('4') },
     { label: '5', onClick: () => handleNumber('5') },
     { label: '6', onClick: () => handleNumber('6') },
     { label: '+', onClick: () => handleOperator('+'), className: 'text-accent font-bold' },
     { label: ')', onClick: () => {}, className: 'opacity-50 cursor-not-allowed' },
 
-    // Row 6: Bottom
     { label: '1', onClick: () => handleNumber('1') },
     { label: '2', onClick: () => handleNumber('2') },
     { label: '3', onClick: () => handleNumber('3') },
     { label: '0', onClick: () => handleNumber('0') },
     { label: '.', onClick: () => handleNumber('.') },
 
-    // Equals (Wide)
     { label: '=', onClick: handleEquals, className: 'bg-primary text-primary-foreground col-span-5 rounded-2xl h-14 text-2xl mt-2' },
   ];
 

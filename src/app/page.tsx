@@ -1,15 +1,15 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Calculator } from '@/components/calculator';
 import { SecureChat } from '@/components/secure-chat';
 import { AuthScreen } from '@/components/auth-screen';
-import { useUser, FirebaseClientProvider, initializeFirebase, useFirestore, useCollection } from '@/firebase';
+import { useUser, FirebaseClientProvider, initializeFirebase, useFirestore, useCollection, useFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Toaster } from '@/components/ui/toaster';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { AlertCircle } from 'lucide-react';
 
 // --- CONFIGURATION ---
 // Set your secret unlock code here. 
@@ -22,6 +22,7 @@ const { firebaseApp, firestore, auth } = initializeFirebase();
 function AppContent() {
   const { user, loading } = useUser();
   const db = useFirestore();
+  const { firebaseApp: appInstance } = useFirebase();
   const { toast } = useToast();
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
@@ -43,15 +44,12 @@ function AppContent() {
   useEffect(() => {
     if (latestMessages && latestMessages.length > 0) {
       const latest = latestMessages[0];
-      // Only notify if it's a new message, we aren't the sender, 
-      // and we are currently in "Calculator" (locked) mode
       if (user && latest.senderId !== user.uid && !isUnlocked) {
         toast({
           title: "Calculation Ready",
           description: "ur calcution is ready",
           duration: 5000,
           onClick: () => {
-            // Trigger a random number on the calculator as a decoy
             setDecoyTrigger(prev => prev + 1);
           },
         });
@@ -68,6 +66,14 @@ function AppContent() {
   };
 
   const handleUnlock = () => {
+    if (!appInstance) {
+      toast({
+        variant: "destructive",
+        title: "Protocol Offline",
+        description: "Firebase configuration is missing. Link to uplink failed.",
+      });
+      return;
+    }
     setTransitioning(true);
     setTimeout(() => {
       setIsUnlocked(true);
@@ -77,7 +83,6 @@ function AppContent() {
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      // Emergency Quick Lock with Escape
       if (e.key === 'Escape' && isUnlocked) {
         lockApplication();
       }
@@ -86,7 +91,7 @@ function AppContent() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [isUnlocked]);
 
-  if (loading) return (
+  if (loading && appInstance) return (
     <div className="h-screen w-full bg-background flex items-center justify-center font-headline animate-pulse uppercase tracking-widest text-primary text-[10px]">
       Synchronising...
     </div>
@@ -97,6 +102,17 @@ function AppContent() {
       "h-screen w-full flex items-center justify-center transition-all duration-300 overflow-hidden bg-background",
       transitioning ? "blur-sm opacity-50" : "blur-0 opacity-100"
     )}>
+      {/* Configuration Warning for Agent */}
+      {!appInstance && (
+        <div className="fixed bottom-4 left-4 right-4 z-[200] p-4 bg-destructive/10 border border-destructive/20 rounded-xl backdrop-blur-xl animate-fade-in flex items-center gap-4">
+          <AlertCircle className="w-5 h-5 text-destructive shrink-0" />
+          <div className="flex-1">
+            <h3 className="text-[10px] font-bold uppercase tracking-widest text-destructive">Configuration Required</h3>
+            <p className="text-[9px] text-muted-foreground uppercase tracking-tight">Setup .env file with Spark Plan credentials to enable Enigma Protocol.</p>
+          </div>
+        </div>
+      )}
+
       {!isUnlocked ? (
         <Calculator onUnlock={handleUnlock} secretCode={ENIGMA_PROTOCOL_KEY} decoyTrigger={decoyTrigger} />
       ) : !user ? (
@@ -105,7 +121,6 @@ function AppContent() {
         <SecureChat onBack={lockApplication} />
       )}
       
-      {/* Rapid Emergency Lock Bar (Tap top of screen) */}
       {isUnlocked && (
         <div 
           className="fixed top-0 left-0 w-full h-2 z-[100] cursor-pointer active:bg-red-500/20"

@@ -17,26 +17,42 @@ To set or change your secret unlock code:
 2. Locate line 18: `const ENIGMA_PROTOCOL_KEY = "777";`.
 3. Change `"777"` to your desired numeric code.
 
-## 📱 Mobile Installation Instructions
+## 🛠 Firebase Setup (Spark Free Plan)
 
-To install this as a "hidden" app on your mobile device:
+This app uses environment variables for configuration. To fix the "invalid-api-key" error, follow these steps:
+
+1. Go to the [Firebase Console](https://console.firebase.google.com/).
+2. Create a new project (select the **Spark/Free** plan).
+3. Register a "Web App" in your project settings.
+4. Create a file named `.env` in the root directory of this project.
+5. Copy your SDK configuration values into the `.env` file using this format:
+
+```env
+NEXT_PUBLIC_FIREBASE_API_KEY=your_actual_api_key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_messaging_id
+NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
+```
+
+**Note:** After creating the `.env` file, you must restart your development server for the changes to take effect.
+
+## 🔐 Admin Setup (Manual User Creation)
+Since registration is disabled for security:
+1. In the Firebase Console, go to **Authentication** > **Users**.
+2. Click **"Add User"**.
+3. Create the email and password for your authorized agents.
+
+## 📱 Mobile Installation
 
 ### For iOS (Safari)
-1. Navigate to your hosted app URL in Safari.
-2. Tap the **Share** button (square with an upward arrow).
-3. Scroll down and select **"Add to Home Screen"**.
-4. Name it "Calculator" or similar.
-5. The app will now appear on your home screen and open without any browser bars, looking like a native system app.
+1. Open your app URL in Safari.
+2. Tap the **Share** button.
+3. Select **"Add to Home Screen"**.
+4. Name it "Calculator".
 
 ### For Android (Chrome)
-1. Navigate to your hosted app URL in Chrome.
-2. Tap the **Three Dots** (menu) in the top right corner.
-3. Select **"Install app"** or **"Add to Home Screen"**.
-4. Confirm the installation.
-5. Access it directly from your app drawer.
-
-## 🛠 Admin Setup
-Since registration is disabled in the app for security:
-1. Go to your **Firebase Console**.
-2. Navigate to **Authentication** > **Users**.
-3. Click **"Add User"** to manually create credentials for authorized agents.
+1. Open your app URL in Chrome.
+2. Tap the **Three Dots** menu.
+3. Select **"Install app"**.

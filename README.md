@@ -1,7 +1,7 @@
 
 # CipherCalc: Enigma Protocol
 
-A highly secure, discreet utility that masquerades as a professional scientific calculator.
+A highly secure, discreet utility that masquerades as a professional scientific calculator. Optimized for mobile via Capacitor.
 
 ## 🚀 Key Features
 
@@ -10,6 +10,7 @@ A highly secure, discreet utility that masquerades as a professional scientific 
 - **Auto-Purge Protocol**: Messages self-destruct 24 hours after being read by the recipient.
 - **Discreet Alerts**: Receive notifications disguised as "System Update" with the decoy message "ur calcution is ready".
 - **Hardened Access**: No public registration. Only IDs manually whitelisted in the Firebase Console can log in.
+- **Mobile Native**: Fully compatible with Android Studio and static export.
 
 ## 🔐 Configuration (The Secret Code)
 
@@ -20,12 +21,10 @@ To set or change your secret unlock code:
 
 ## 🛠 Firebase Setup (Spark Free Plan)
 
-The app is now configured with your project IDs. To ensure it works:
-
 1. Go to the [Firebase Console](https://console.firebase.google.com/).
-2. Select your project: **studio-3981866776-61849**.
-3. Go to **Authentication** > **Sign-in method** and enable **Email/Password** and **Google**.
-4. Go to **Firestore Database** and click **Create Database** (start in Test Mode or apply Security Rules).
+2. Select your project.
+3. Enable **Email/Password** and **Google** auth.
+4. Create a **Firestore** database.
 
 ## 🔐 Admin Setup (Manual User Creation)
 Since registration is disabled for security:
@@ -33,15 +32,19 @@ Since registration is disabled for security:
 2. Click **"Add User"**.
 3. Create the email and password for your authorized agents.
 
-## 📱 Mobile Installation
+## 📱 Rebuild & Sync to Android Studio
 
-### For iOS (Safari)
-1. Open your app URL in Safari.
-2. Tap the **Share** button.
-3. Select **"Add to Home Screen"**.
-4. Name it "Calculator".
+Whenever you make changes to the code, run these commands to update your mobile app:
 
-### For Android (Chrome)
-1. Open your app URL in Chrome.
-2. Tap the **Three Dots** menu.
-3. Select **"Install app"**.
+```bash
+# 1. Build the static web assets
+npm run build
+
+# 2. Sync the assets to Capacitor (Android/iOS)
+npx cap sync
+
+# 3. Open in Android Studio (if not already open)
+npx cap open android
+```
+
+In Android Studio, click **"Run"** to deploy to your device or emulator.

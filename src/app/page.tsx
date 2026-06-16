@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -42,7 +43,7 @@ function AppContent() {
   useEffect(() => {
     if (latestMessages && latestMessages.length > 0) {
       const latest = latestMessages[0];
-      // Only notify if it's a new message and we aren't the sender
+      // Only notify if it's a new message, we aren't the sender, 
       // and we are currently in "Calculator" (locked) mode
       if (user && latest.senderId !== user.uid && !isUnlocked) {
         toast({
@@ -76,6 +77,7 @@ function AppContent() {
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
+      // Emergency Quick Lock with Escape
       if (e.key === 'Escape' && isUnlocked) {
         lockApplication();
       }
@@ -103,7 +105,7 @@ function AppContent() {
         <SecureChat onBack={lockApplication} />
       )}
       
-      {/* Rapid Emergency Lock Bar */}
+      {/* Rapid Emergency Lock Bar (Tap top of screen) */}
       {isUnlocked && (
         <div 
           className="fixed top-0 left-0 w-full h-2 z-[100] cursor-pointer active:bg-red-500/20"

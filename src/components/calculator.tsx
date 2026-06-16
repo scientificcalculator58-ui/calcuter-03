@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -9,6 +10,10 @@ interface CalculatorProps {
   decoyTrigger?: number;
 }
 
+/**
+ * A professional scientific calculator that doubles as a stealth access point.
+ * Entering the secret code and pressing '=' triggers the onUnlock callback.
+ */
 export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorProps) {
   const [display, setDisplay] = useState('0');
   const [lastValue, setLastValue] = useState<number | null>(null);
@@ -16,7 +21,7 @@ export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorPro
   const [shouldReset, setShouldReset] = useState(false);
   const [isRad, setIsRad] = useState(true);
 
-  // Decoy logic for notifications
+  // Decoy logic for notifications: display a random math constant
   useEffect(() => {
     if (decoyTrigger && decoyTrigger > 0) {
       const decoys = [
@@ -36,6 +41,7 @@ export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorPro
   }, [decoyTrigger]);
 
   const formatResult = (num: number): string => {
+    if (isNaN(num) || !isFinite(num)) return "Error";
     const result = Number(num.toPrecision(12));
     return String(result);
   };
@@ -45,6 +51,8 @@ export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorPro
       setDisplay(num);
       setShouldReset(false);
     } else {
+      // Prevent multiple decimals
+      if (num === '.' && display.includes('.')) return;
       setDisplay(display + num);
     }
   };
@@ -67,7 +75,7 @@ export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorPro
       case '+': return a + b;
       case '-': return a - b;
       case '*': return a * b;
-      case '/': return a / b;
+      case '/': return b !== 0 ? a / b : NaN;
       case '^': return Math.pow(a, b);
       default: return b;
     }
@@ -82,12 +90,12 @@ export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorPro
       case 'sin': result = Math.sin(val); break;
       case 'cos': result = Math.cos(val); break;
       case 'tan': result = Math.tan(val); break;
-      case 'sqrt': result = Math.sqrt(current); break;
-      case 'log': result = Math.log10(current); break;
-      case 'ln': result = Math.log(current); break;
+      case 'sqrt': result = current >= 0 ? Math.sqrt(current) : NaN; break;
+      case 'log': result = current > 0 ? Math.log10(current) : NaN; break;
+      case 'ln': result = current > 0 ? Math.log(current) : NaN; break;
       case 'sqr': result = current * current; break;
       case 'exp': result = Math.exp(current); break;
-      case 'inv': result = 1 / current; break;
+      case 'inv': result = current !== 0 ? 1 / current : NaN; break;
       default: return;
     }
 
@@ -102,6 +110,7 @@ export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorPro
   };
 
   const handleEquals = () => {
+    // ENIGMA PROTOCOL: Secret code check happens exclusively on Equals press
     if (display === secretCode) {
       onUnlock();
       return;
@@ -165,6 +174,7 @@ export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorPro
 
   return (
     <div className="flex flex-col h-full w-full max-w-lg mx-auto bg-background p-4 safe-area-bottom">
+      {/* Display Area */}
       <div className="flex-1 flex flex-col justify-end items-end p-6 mb-6 bg-card rounded-2xl shadow-inner border border-white/5 overflow-hidden">
         <div className="text-muted-foreground text-xs font-mono h-5 flex items-center gap-2">
           {isRad ? 'RAD' : 'DEG'}
@@ -175,6 +185,7 @@ export function Calculator({ onUnlock, secretCode, decoyTrigger }: CalculatorPro
         </div>
       </div>
 
+      {/* Button Grid */}
       <div className="grid grid-cols-5 gap-2 h-[65%]">
         {buttons.map((btn, i) => (
           <button

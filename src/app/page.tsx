@@ -12,7 +12,7 @@ import { collection, query, orderBy, limit } from 'firebase/firestore';
 
 // --- CONFIGURATION ---
 // Set your secret unlock code here. 
-// Enter this on the calculator and press '=' to reveal the login/chat screen.
+// Enter this on the calculator and press '=' to reveal the protocol.
 const ENIGMA_PROTOCOL_KEY = "777"; 
 // ---------------------
 
@@ -38,25 +38,32 @@ function AppContent() {
 
   const { data: latestMessages } = useCollection(messagesQuery);
 
+  // Discreet notification logic
   useEffect(() => {
     if (latestMessages && latestMessages.length > 0) {
       const latest = latestMessages[0];
       // Only notify if it's a new message and we aren't the sender
-      if (user && latest.senderId !== user.uid) {
+      // and we are currently in "Calculator" (locked) mode
+      if (user && latest.senderId !== user.uid && !isUnlocked) {
         toast({
-          title: "Protocol Alert",
+          title: "Calculation Ready",
           description: "ur calcution is ready",
+          duration: 5000,
           onClick: () => {
-            setIsUnlocked(false);
+            // Trigger a random number on the calculator as a decoy
             setDecoyTrigger(prev => prev + 1);
           },
         });
       }
     }
-  }, [latestMessages, user, toast]);
+  }, [latestMessages, user, toast, isUnlocked]);
 
   const lockApplication = () => {
-    setIsUnlocked(false);
+    setTransitioning(true);
+    setTimeout(() => {
+      setIsUnlocked(false);
+      setTransitioning(false);
+    }, 300);
   };
 
   const handleUnlock = () => {
@@ -78,15 +85,15 @@ function AppContent() {
   }, [isUnlocked]);
 
   if (loading) return (
-    <div className="h-screen w-full bg-background flex items-center justify-center font-headline animate-pulse uppercase tracking-widest text-primary text-xs">
-      Initialising encrypted uplink...
+    <div className="h-screen w-full bg-background flex items-center justify-center font-headline animate-pulse uppercase tracking-widest text-primary text-[10px]">
+      Synchronising...
     </div>
   );
 
   return (
     <main className={cn(
-      "h-screen w-full flex items-center justify-center transition-all duration-300 overflow-hidden",
-      transitioning ? "blur-transition-enter blur-transition-active" : ""
+      "h-screen w-full flex items-center justify-center transition-all duration-300 overflow-hidden bg-background",
+      transitioning ? "blur-sm opacity-50" : "blur-0 opacity-100"
     )}>
       {!isUnlocked ? (
         <Calculator onUnlock={handleUnlock} secretCode={ENIGMA_PROTOCOL_KEY} decoyTrigger={decoyTrigger} />
@@ -96,11 +103,12 @@ function AppContent() {
         <SecureChat onBack={lockApplication} />
       )}
       
+      {/* Rapid Emergency Lock Bar */}
       {isUnlocked && (
         <div 
-          className="fixed top-0 left-0 w-full h-1 z-50 cursor-pointer active:bg-red-500/10"
+          className="fixed top-0 left-0 w-full h-2 z-[100] cursor-pointer active:bg-red-500/20"
           onClick={lockApplication}
-          title="Rapid Mask"
+          title="Emergency Protocol Lock"
         />
       )}
       <Toaster />

@@ -1,79 +1,119 @@
+
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
-import { Send, Shield, Zap, ArrowLeft, Ghost, User, Bot, Trash2 } from 'lucide-react';
-import { enigmaAIChatInteraction } from '@/ai/flows/enigma-ai-chat-interaction';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Send, Shield, Zap, Trash2, Ghost, User, Bot, PowerOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useFirestore, useUser, useCollection } from '@/firebase';
+import { collection, addDoc, serverTimestamp, orderBy, query, limit, doc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
-
-interface Message {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: Date;
-}
 
 interface SecureChatProps {
   onBack: () => void;
 }
 
 export function SecureChat({ onBack }: SecureChatProps) {
-  const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isTransmitting, setIsTransmitting] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const db = useFirestore();
+  const { user } = useUser();
 
+  const messagesQuery = useMemo(() => {
+    if (!db) return null;
+    return query(
+      collection(db, 'messages'),
+      orderBy('timestamp', 'asc'),
+      limit(50)
+    );
+  }, [db]);
+
+  const { data: messages = [] } = useCollection(messagesQuery);
+
+  // Auto-scroll to bottom
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages]);
 
+  // Seen Tracking and Auto-Deletion Logic
+  useEffect(() => {
+    if (!db || !user || !messages.length) return;
+
+    const now = Date.now();
+    
+    messages.forEach(async (msg) => {
+      // 1. Mark as seen if read by other
+      if (msg.senderId !== user.uid && !msg.seenAt) {
+        const seenAtDate = new Date();
+        const expiresAtDate = new Date(seenAtDate.getTime() + 60000); // 1 minute later
+        
+        const msgRef = doc(db, 'messages', msg.id);
+        updateDoc(msgRef, {
+          seenAt: Timestamp.fromDate(seenAtDate),
+          expiresAt: Timestamp.fromDate(expiresAtDate)
+        });
+      }
+
+      // 2. Self-destruct logic (Deletion)
+      if (msg.expiresAt) {
+        const expiry = msg.expiresAt.toDate().getTime();
+        if (now >= expiry) {
+          const msgRef = doc(db, 'messages', msg.id);
+          deleteDoc(msgRef);
+        }
+      }
+    });
+
+    // Cleanup interval for real-time deletion polling
+    const interval = setInterval(() => {
+      const currentTime = Date.now();
+      messages.forEach(async (msg) => {
+        if (msg.expiresAt) {
+          const expiry = msg.expiresAt.toDate().getTime();
+          if (currentTime >= expiry) {
+            deleteDoc(doc(db, 'messages', msg.id));
+          }
+        }
+      });
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [messages, user, db]);
+
   const handleSendMessage = async () => {
-    if (!inputValue.trim() || isLoading) return;
+    if (!inputValue.trim() || !db || !user || isTransmitting) return;
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: inputValue,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
+    setIsTransmitting(true);
+    const content = inputValue;
     setInputValue('');
-    setIsLoading(true);
 
     try {
-      const response = await enigmaAIChatInteraction({ message: userMessage.content });
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: response.response,
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
+      await addDoc(collection(db, 'messages'), {
+        senderId: user.uid,
+        senderName: user.displayName || 'Anonymous',
+        content: content,
+        timestamp: serverTimestamp(),
+        seenAt: null,
+        expiresAt: null
+      });
     } catch (error) {
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: "Error: Secure channel communication failed.",
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
+      console.error("Transmission failed", error);
     } finally {
-      setIsLoading(false);
+      setIsTransmitting(false);
     }
   };
 
-  const clearMessages = () => {
-    setMessages([]);
+  const handleSignOut = async () => {
+    const auth = (await import('firebase/auth')).getAuth();
+    auth.signOut();
   };
 
   return (
-    <div className="flex flex-col h-full w-full max-w-2xl mx-auto bg-background animate-fade-in">
-      {/* Secure Header */}
+    <div className="flex flex-col h-full w-full max-w-2xl mx-auto bg-background animate-fade-in relative">
       <header className="flex items-center justify-between p-4 border-b border-white/5 bg-background/80 backdrop-blur-md sticky top-0 z-10">
         <div className="flex items-center gap-3">
           <Button 
@@ -82,87 +122,90 @@ export function SecureChat({ onBack }: SecureChatProps) {
             onClick={onBack}
             className="rounded-full hover:bg-white/5 text-muted-foreground"
           >
-            <Zap className="w-4 h-4 stroke-[1.5]" />
+            <Zap className="w-4 h-4 text-primary" />
           </Button>
           <div className="flex flex-col">
             <h1 className="text-sm font-semibold tracking-wide flex items-center gap-2">
-              <Shield className="w-3 h-3 text-primary stroke-[1.5]" />
+              <Shield className="w-3 h-3 text-primary" />
               ENIGMA CHANNEL
             </h1>
             <span className="text-[10px] text-accent flex items-center gap-1 uppercase tracking-tighter">
               <span className="w-1.5 h-1.5 bg-accent rounded-full animate-pulse" />
-              End-to-End Encrypted Session
+              Protocol 60s Destruct Active
             </span>
           </div>
         </div>
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onClick={clearMessages}
-          className="text-muted-foreground hover:text-destructive transition-colors"
-        >
-          <Trash2 className="w-4 h-4 stroke-[1.5]" />
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={handleSignOut}
+            className="text-muted-foreground hover:text-destructive"
+            title="Terminate Link"
+          >
+            <PowerOff className="w-4 h-4" />
+          </Button>
+        </div>
       </header>
 
-      {/* Chat View */}
       <div className="flex-1 overflow-hidden relative">
         <ScrollArea className="h-full px-4 pt-4">
           {messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-[70vh] text-center space-y-4 opacity-30 px-8">
               <Ghost className="w-12 h-12 stroke-[1]" />
               <div className="space-y-1">
-                <p className="text-sm font-medium">No Active Session History</p>
-                <p className="text-xs">Self-destruct mode active. Memories are ephemeral.</p>
+                <p className="text-sm font-medium">Clear Airwaves</p>
+                <p className="text-xs">No active packets detected in the stream.</p>
               </div>
             </div>
           ) : (
             <div className="space-y-6 pb-20">
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={cn(
-                    "flex flex-col max-w-[85%] group animate-fade-in",
-                    msg.role === 'user' ? "ml-auto items-end" : "items-start"
-                  )}
-                >
-                  <div className="flex items-center gap-2 mb-1 opacity-50 group-hover:opacity-100 transition-opacity">
-                    {msg.role === 'assistant' && <Bot className="w-3 h-3 stroke-[1.5]" />}
-                    <span className="text-[10px] uppercase font-semibold tracking-widest">
-                      {msg.role === 'assistant' ? 'ENIGMA CORE' : 'SECURE_ENTITY'}
-                    </span>
-                    {msg.role === 'user' && <User className="w-3 h-3 stroke-[1.5]" />}
-                  </div>
+              {messages.map((msg) => {
+                const isOwn = msg.senderId === user?.uid;
+                const expiresAt = msg.expiresAt?.toDate();
+                const timeLeft = expiresAt ? Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000)) : null;
+
+                return (
                   <div
+                    key={msg.id}
                     className={cn(
-                      "px-4 py-3 rounded-2xl text-sm leading-relaxed border",
-                      msg.role === 'user'
-                        ? "bg-primary/10 border-primary/20 text-foreground rounded-tr-none"
-                        : "bg-secondary/40 border-white/5 text-muted-foreground rounded-tl-none"
+                      "flex flex-col max-w-[85%] group animate-fade-in",
+                      isOwn ? "ml-auto items-end" : "items-start"
                     )}
                   >
-                    {msg.content}
+                    <div className="flex items-center gap-2 mb-1 opacity-50">
+                      {!isOwn && <Bot className="w-3 h-3 text-accent" />}
+                      <span className="text-[10px] uppercase font-bold tracking-widest text-primary/80">
+                        {isOwn ? 'YOU' : msg.senderName}
+                      </span>
+                      {timeLeft !== null && (
+                        <span className="text-[9px] bg-destructive/20 text-destructive px-1 rounded animate-pulse">
+                          T-{timeLeft}s
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className={cn(
+                        "px-4 py-3 rounded-2xl text-sm leading-relaxed border shadow-lg",
+                        isOwn
+                          ? "bg-primary/10 border-primary/20 text-foreground rounded-tr-none"
+                          : "bg-secondary/40 border-white/5 text-muted-foreground rounded-tl-none"
+                      )}
+                    >
+                      {msg.content}
+                    </div>
+                    <span className="text-[9px] mt-1 text-muted-foreground/30 font-mono">
+                      {msg.timestamp?.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                    </span>
                   </div>
-                  <span className="text-[9px] mt-1 text-muted-foreground/40 font-mono">
-                    {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                  </span>
-                </div>
-              ))}
-              {isLoading && (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse px-4">
-                  <span className="w-1 h-1 bg-accent rounded-full" />
-                  <span className="w-1 h-1 bg-accent rounded-full delay-75" />
-                  <span className="w-1 h-1 bg-accent rounded-full delay-150" />
-                  <span className="ml-1 uppercase tracking-tighter">Processing Neural Link...</span>
-                </div>
-              )}
+                );
+              })}
               <div ref={scrollRef} />
             </div>
           )}
         </ScrollArea>
       </div>
 
-      {/* Input Field */}
       <div className="p-4 border-t border-white/5 bg-background">
         <div className="relative flex items-center gap-2">
           <Input
@@ -170,18 +213,19 @@ export function SecureChat({ onBack }: SecureChatProps) {
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
             placeholder="Transmit secure packet..."
-            className="flex-1 bg-secondary/50 border-white/10 focus-visible:ring-accent rounded-full px-5 py-6 text-sm placeholder:text-muted-foreground/30"
+            className="flex-1 bg-secondary/30 border-white/10 focus-visible:ring-accent rounded-full px-5 py-6 text-sm"
+            disabled={isTransmitting}
           />
           <Button
             onClick={handleSendMessage}
-            disabled={!inputValue.trim() || isLoading}
-            className="rounded-full w-12 h-12 p-0 flex items-center justify-center bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all disabled:opacity-30"
+            disabled={!inputValue.trim() || isTransmitting}
+            className="rounded-full w-12 h-12 p-0 flex items-center justify-center bg-primary hover:bg-primary/90 disabled:opacity-30 transition-all"
           >
             <Send className="w-5 h-5" />
           </Button>
         </div>
-        <p className="text-[10px] text-center mt-3 text-muted-foreground/30 uppercase tracking-[0.2em] font-medium">
-          Secure Transmit Layer v4.0.2
+        <p className="text-[10px] text-center mt-3 text-muted-foreground/20 uppercase tracking-[0.2em] font-medium">
+          Zero-Retention Storage Layer v4.1
         </p>
       </div>
     </div>

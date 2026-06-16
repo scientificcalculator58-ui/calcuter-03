@@ -1,0 +1,39 @@
+
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A secure, ephemeral message",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "content": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "seenAt": { "type": "string", "format": "date-time", "description": "When the message was first seen by someone other than the sender" },
+        "expiresAt": { "type": "string", "format": "date-time", "description": "Calculated expiration time (seenAt + 1 minute)" }
+      },
+      "required": ["senderId", "content", "timestamp"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com", "password"]
+  },
+  "firestore": {
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Global secure message stream with auto-deletion"
+    }
+  }
+}

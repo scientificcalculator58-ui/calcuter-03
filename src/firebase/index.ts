@@ -6,20 +6,15 @@ import { getAuth, Auth } from 'firebase/auth';
 import { firebaseConfig } from './config';
 
 /**
- * Initializes Firebase services defensively.
- * Returns null for services if the configuration is missing or invalid.
+ * Initializes Firebase services.
  */
 export function initializeFirebase(): {
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null;
 } {
-  const isConfigValid = 
-    firebaseConfig.apiKey && 
-    firebaseConfig.apiKey !== 'your_actual_api_key' &&
-    !firebaseConfig.apiKey.startsWith('your_');
-
-  if (!isConfigValid) {
+  // Simple check for presence of API key
+  if (!firebaseConfig.apiKey) {
     return { firebaseApp: null, firestore: null, auth: null };
   }
 

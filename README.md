@@ -1,15 +1,14 @@
-
 # CipherCalc: Enigma Protocol
 
 A highly secure, discreet utility that masquerades as a professional scientific calculator.
 
 ## 🚀 Key Features
 
-- **Stealth Mode**: Appears as a fully functional scientific calculator to any casual observer.
+- **Stealth Mode**: Appears as a fully functional scientific calculator.
 - **Enigma Uplink**: Access a hidden, encrypted chat terminal by entering a secret code and pressing `=`.
 - **Auto-Purge Protocol**: Messages self-destruct 24 hours after being read by the recipient.
-- **Discreet Alerts**: Receive notifications disguised as "Calculation Results" to maintain cover even when the app is locked.
-- **Hardened Access**: No public registration. Only IDs manually whitelisted in the Firebase Console can establish a link.
+- **Discreet Alerts**: Receive notifications disguised as "Calculation Results".
+- **Hardened Access**: No public registration. Only IDs manually whitelisted in the Firebase Console can log in.
 
 ## 🔐 Configuration (The Secret Code)
 
@@ -20,24 +19,12 @@ To set or change your secret unlock code:
 
 ## 🛠 Firebase Setup (Spark Free Plan)
 
-This app uses environment variables for configuration. To fix the "invalid-api-key" error, follow these steps:
+The app is now configured with your project IDs. To ensure it works:
 
 1. Go to the [Firebase Console](https://console.firebase.google.com/).
-2. Create a new project (select the **Spark/Free** plan).
-3. Register a "Web App" in your project settings.
-4. Create a file named `.env` in the root directory of this project.
-5. Copy your SDK configuration values into the `.env` file using this format:
-
-```env
-NEXT_PUBLIC_FIREBASE_API_KEY=your_actual_api_key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_messaging_id
-NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
-```
-
-**Note:** After creating the `.env` file, you must restart your development server for the changes to take effect.
+2. Select your project: **studio-3981866776-61849**.
+3. Go to **Authentication** > **Sign-in method** and enable **Email/Password** and **Google**.
+4. Go to **Firestore Database** and click **Create Database** (start in Test Mode or apply Security Rules).
 
 ## 🔐 Admin Setup (Manual User Creation)
 Since registration is disabled for security:

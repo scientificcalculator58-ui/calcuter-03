@@ -1,3 +1,4 @@
+
 # CipherCalc: Enigma Protocol
 
 A highly secure, discreet utility that masquerades as a professional scientific calculator.
@@ -6,7 +7,7 @@ A highly secure, discreet utility that masquerades as a professional scientific 
 
 - **Stealth Mode**: Appears as a fully functional scientific calculator to any casual observer.
 - **Enigma Uplink**: Access a hidden, encrypted chat terminal by entering a secret code and pressing `=`.
-- **Auto-Purge Protocol**: Messages self-destruct 60 seconds after being read by the recipient.
+- **Auto-Purge Protocol**: Messages self-destruct 24 hours after being read by the recipient.
 - **Discreet Alerts**: Receive notifications disguised as "Calculation Results" to maintain cover even when the app is locked.
 - **Hardened Access**: No public registration. Only IDs manually whitelisted in the Firebase Console can establish a link.
 

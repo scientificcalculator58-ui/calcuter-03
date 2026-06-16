@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Send, Shield, Zap, Trash2, Ghost, User, Bot, PowerOff } from 'lucide-react';
+import { Send, Shield, Zap, PowerOff, Ghost, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -12,6 +12,22 @@ import { cn } from '@/lib/utils';
 
 interface SecureChatProps {
   onBack: () => void;
+}
+
+/**
+ * Helper to format the time remaining until message self-destruct.
+ */
+function formatTimeLeft(seconds: number) {
+  if (seconds <= 0) return "Expired";
+  if (seconds > 3600) {
+    const hours = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    return `${hours}h ${mins}m`;
+  }
+  if (seconds > 60) {
+    return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  }
+  return `${seconds}s`;
 }
 
 export function SecureChat({ onBack }: SecureChatProps) {
@@ -49,7 +65,8 @@ export function SecureChat({ onBack }: SecureChatProps) {
       // 1. Mark as seen if read by other
       if (msg.senderId !== user.uid && !msg.seenAt) {
         const seenAtDate = new Date();
-        const expiresAtDate = new Date(seenAtDate.getTime() + 60000); // 1 minute later
+        // 24 hours = 24 * 60 * 60 * 1000 = 86,400,000 ms
+        const expiresAtDate = new Date(seenAtDate.getTime() + 86400000); 
         
         const msgRef = doc(db, 'messages', msg.id);
         updateDoc(msgRef, {
@@ -79,7 +96,7 @@ export function SecureChat({ onBack }: SecureChatProps) {
           }
         }
       });
-    }, 5000);
+    }, 10000); // Check every 10 seconds for long-lived messages
 
     return () => clearInterval(interval);
   }, [messages, user, db]);
@@ -131,7 +148,7 @@ export function SecureChat({ onBack }: SecureChatProps) {
             </h1>
             <span className="text-[10px] text-accent flex items-center gap-1 uppercase tracking-tighter">
               <span className="w-1.5 h-1.5 bg-accent rounded-full animate-pulse" />
-              Protocol 60s Destruct Active
+              Protocol 24h Destruct Active
             </span>
           </div>
         </div>
@@ -163,7 +180,7 @@ export function SecureChat({ onBack }: SecureChatProps) {
               {messages.map((msg) => {
                 const isOwn = msg.senderId === user?.uid;
                 const expiresAt = msg.expiresAt?.toDate();
-                const timeLeft = expiresAt ? Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000)) : null;
+                const secondsLeft = expiresAt ? Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000)) : null;
 
                 return (
                   <div
@@ -178,9 +195,9 @@ export function SecureChat({ onBack }: SecureChatProps) {
                       <span className="text-[10px] uppercase font-bold tracking-widest text-primary/80">
                         {isOwn ? 'YOU' : msg.senderName}
                       </span>
-                      {timeLeft !== null && (
+                      {secondsLeft !== null && (
                         <span className="text-[9px] bg-destructive/20 text-destructive px-1 rounded animate-pulse">
-                          T-{timeLeft}s
+                          T-{formatTimeLeft(secondsLeft)}
                         </span>
                       )}
                     </div>

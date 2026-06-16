@@ -22,7 +22,7 @@
         "content": { "type": "string" },
         "timestamp": { "type": "string", "format": "date-time" },
         "seenAt": { "type": "string", "format": "date-time", "description": "When the message was first seen by someone other than the sender" },
-        "expiresAt": { "type": "string", "format": "date-time", "description": "Calculated expiration time (seenAt + 1 minute)" }
+        "expiresAt": { "type": "string", "format": "date-time", "description": "Calculated expiration time (seenAt + 24 hours)" }
       },
       "required": ["senderId", "content", "timestamp"]
     }

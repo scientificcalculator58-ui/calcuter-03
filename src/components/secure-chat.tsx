@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Send, Shield, Zap, PowerOff, Ghost, Bot } from 'lucide-react';
+import { Send, Shield, Zap, PowerOff, Ghost, Bot, Calculator as CalculatorIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -167,8 +167,9 @@ export function SecureChat({ onBack }: SecureChatProps) {
             size="icon" 
             onClick={onBack}
             className="rounded-full hover:bg-white/5 text-muted-foreground"
+            title="Return to Calculator"
           >
-            <Zap className="w-4 h-4 text-primary" />
+            <CalculatorIcon className="w-4 h-4 text-primary" />
           </Button>
           <div className="flex flex-col">
             <h1 className="text-sm font-semibold tracking-wide flex items-center gap-2">
@@ -183,11 +184,20 @@ export function SecureChat({ onBack }: SecureChatProps) {
         </div>
         <div className="flex gap-2">
           <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={onBack}
+            className="hidden sm:flex border-white/5 bg-white/5 hover:bg-white/10 text-[9px] uppercase tracking-widest gap-2 font-bold px-3 h-8"
+          >
+            <CalculatorIcon className="w-3 h-3" />
+            Go To Stealth
+          </Button>
+          <Button 
             variant="ghost" 
             size="icon" 
             onClick={handleSignOut}
             className="text-muted-foreground hover:text-destructive"
-            title="Terminate Link"
+            title="Terminate Session"
           >
             <PowerOff className="w-4 h-4" />
           </Button>

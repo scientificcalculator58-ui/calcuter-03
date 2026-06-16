@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useFirestore, useUser, useCollection } from '@/firebase';
 import { collection, addDoc, serverTimestamp, orderBy, query, limit, doc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 import { cn } from '@/lib/utils';
 
 interface SecureChatProps {
@@ -61,18 +63,27 @@ export function SecureChat({ onBack }: SecureChatProps) {
 
     const now = Date.now();
     
-    messages.forEach(async (msg) => {
+    messages.forEach((msg) => {
       // 1. Mark as seen if read by other
       if (msg.senderId !== user.uid && !msg.seenAt) {
         const seenAtDate = new Date();
-        // 24 hours = 24 * 60 * 60 * 1000 = 86,400,000 ms
-        const expiresAtDate = new Date(seenAtDate.getTime() + 86400000); 
+        const expiresAtDate = new Date(seenAtDate.getTime() + 86400000); // 24 hours
         
         const msgRef = doc(db, 'messages', msg.id);
-        updateDoc(msgRef, {
+        const updateData = {
           seenAt: Timestamp.fromDate(seenAtDate),
           expiresAt: Timestamp.fromDate(expiresAtDate)
-        });
+        };
+
+        updateDoc(msgRef, updateData)
+          .catch(async () => {
+            const permissionError = new FirestorePermissionError({
+              path: msgRef.path,
+              operation: 'update',
+              requestResourceData: updateData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+          });
       }
 
       // 2. Self-destruct logic (Deletion)
@@ -80,48 +91,66 @@ export function SecureChat({ onBack }: SecureChatProps) {
         const expiry = msg.expiresAt.toDate().getTime();
         if (now >= expiry) {
           const msgRef = doc(db, 'messages', msg.id);
-          deleteDoc(msgRef);
+          deleteDoc(msgRef)
+            .catch(async () => {
+              const permissionError = new FirestorePermissionError({
+                path: msgRef.path,
+                operation: 'delete',
+              });
+              errorEmitter.emit('permission-error', permissionError);
+            });
         }
       }
     });
 
-    // Cleanup interval for real-time deletion polling
+    // Polling interval for deletions
     const interval = setInterval(() => {
       const currentTime = Date.now();
-      messages.forEach(async (msg) => {
+      messages.forEach((msg) => {
         if (msg.expiresAt) {
           const expiry = msg.expiresAt.toDate().getTime();
           if (currentTime >= expiry) {
-            deleteDoc(doc(db, 'messages', msg.id));
+            const msgRef = doc(db, 'messages', msg.id);
+            deleteDoc(msgRef).catch(async () => {
+              const permissionError = new FirestorePermissionError({
+                path: msgRef.path,
+                operation: 'delete',
+              });
+              errorEmitter.emit('permission-error', permissionError);
+            });
           }
         }
       });
-    }, 10000); // Check every 10 seconds for long-lived messages
+    }, 10000);
 
     return () => clearInterval(interval);
   }, [messages, user, db]);
 
-  const handleSendMessage = async () => {
+  const handleSendMessage = () => {
     if (!inputValue.trim() || !db || !user || isTransmitting) return;
 
-    setIsTransmitting(true);
     const content = inputValue;
-    setInputValue('');
+    const messageData = {
+      senderId: user.uid,
+      senderName: user.displayName || 'Anonymous',
+      content: content,
+      timestamp: serverTimestamp(),
+      seenAt: null,
+      expiresAt: null
+    };
 
-    try {
-      await addDoc(collection(db, 'messages'), {
-        senderId: user.uid,
-        senderName: user.displayName || 'Anonymous',
-        content: content,
-        timestamp: serverTimestamp(),
-        seenAt: null,
-        expiresAt: null
+    setInputValue('');
+    const messagesCollection = collection(db, 'messages');
+
+    addDoc(messagesCollection, messageData)
+      .catch(async () => {
+        const permissionError = new FirestorePermissionError({
+          path: messagesCollection.path,
+          operation: 'create',
+          requestResourceData: messageData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
       });
-    } catch (error) {
-      console.error("Transmission failed", error);
-    } finally {
-      setIsTransmitting(false);
-    }
   };
 
   const handleSignOut = async () => {

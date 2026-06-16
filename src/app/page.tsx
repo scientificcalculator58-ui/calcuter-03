@@ -8,7 +8,13 @@ import { useUser, FirebaseClientProvider, initializeFirebase, useFirestore, useC
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Toaster } from '@/components/ui/toaster';
-import { collection, query, orderBy, limit, where } from 'firebase/firestore';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+
+// --- CONFIGURATION ---
+// Set your secret unlock code here. 
+// Enter this on the calculator and press '=' to reveal the login/chat screen.
+const ENIGMA_PROTOCOL_KEY = "777"; 
+// ---------------------
 
 const { firebaseApp, firestore, auth } = initializeFirebase();
 
@@ -72,8 +78,8 @@ function AppContent() {
   }, [isUnlocked]);
 
   if (loading) return (
-    <div className="h-screen w-full bg-background flex items-center justify-center font-headline animate-pulse uppercase tracking-widest text-primary">
-      Initializing Neural Link...
+    <div className="h-screen w-full bg-background flex items-center justify-center font-headline animate-pulse uppercase tracking-widest text-primary text-xs">
+      Initialising encrypted uplink...
     </div>
   );
 
@@ -83,7 +89,7 @@ function AppContent() {
       transitioning ? "blur-transition-enter blur-transition-active" : ""
     )}>
       {!isUnlocked ? (
-        <Calculator onUnlock={handleUnlock} secretCode="12345" decoyTrigger={decoyTrigger} />
+        <Calculator onUnlock={handleUnlock} secretCode={ENIGMA_PROTOCOL_KEY} decoyTrigger={decoyTrigger} />
       ) : !user ? (
         <AuthScreen onBack={lockApplication} />
       ) : (

@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Calculator } from '@/components/calculator';
 import { SecureChat } from '@/components/secure-chat';
 import { AuthScreen } from '@/components/auth-screen';
@@ -27,6 +28,7 @@ function AppContent() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
   const [decoyTrigger, setDecoyTrigger] = useState(0);
+  const lastMessageIdRef = useRef<string | null>(null);
 
   // Listen for new messages to trigger discreet notification
   const messagesQuery = useMemo(() => {
@@ -44,12 +46,18 @@ function AppContent() {
   useEffect(() => {
     if (latestMessages && latestMessages.length > 0) {
       const latest = latestMessages[0];
-      if (user && latest.senderId !== user.uid && !isUnlocked) {
+      
+      // Only notify if it's a NEW message we haven't seen in this session
+      // and it's not from the current user, and the app is locked.
+      if (user && latest.senderId !== user.uid && !isUnlocked && latest.id !== lastMessageIdRef.current) {
+        lastMessageIdRef.current = (latest as any).id;
+        
         toast({
-          title: "Calculation Ready",
+          title: "System Update",
           description: "ur calcution is ready",
           duration: 5000,
           onClick: () => {
+            // Decoy action: show a calculation on the locked screen
             setDecoyTrigger(prev => prev + 1);
           },
         });
@@ -108,7 +116,7 @@ function AppContent() {
           <AlertCircle className="w-5 h-5 text-destructive shrink-0" />
           <div className="flex-1">
             <h3 className="text-[10px] font-bold uppercase tracking-widest text-destructive">Configuration Required</h3>
-            <p className="text-[9px] text-muted-foreground uppercase tracking-tight">Setup .env file with Spark Plan credentials to enable Enigma Protocol.</p>
+            <p className="text-[9px] text-muted-foreground uppercase tracking-tight">Setup Firebase Console for Enigma Protocol.</p>
           </div>
         </div>
       )}

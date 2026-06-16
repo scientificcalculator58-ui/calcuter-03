@@ -102,7 +102,7 @@ function AppContent() {
       "h-screen w-full flex items-center justify-center transition-all duration-300 overflow-hidden bg-background",
       transitioning ? "blur-sm opacity-50" : "blur-0 opacity-100"
     )}>
-      {/* Configuration Warning for Agent */}
+      {/* Protocol Configuration Status */}
       {!appInstance && (
         <div className="fixed bottom-4 left-4 right-4 z-[200] p-4 bg-destructive/10 border border-destructive/20 rounded-xl backdrop-blur-xl animate-fade-in flex items-center gap-4">
           <AlertCircle className="w-5 h-5 text-destructive shrink-0" />

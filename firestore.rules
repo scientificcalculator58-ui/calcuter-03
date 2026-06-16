@@ -1,0 +1,27 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    /**
+     * Rules for the Enigma Protocol messaging system.
+     * Allows authenticated users to participate in the ephemeral message stream.
+     */
+    match /messages/{messageId} {
+      // Any authenticated user can read the message stream to receive packets.
+      allow read: if request.auth != null;
+      
+      // Users can create messages if they are authenticated and identify as themselves.
+      allow create: if request.auth != null 
+                    && request.resource.data.senderId == request.auth.uid;
+      
+      // Allow updates for seen-tracking (seenAt, expiresAt) and deletions for auto-purge.
+      // In this protocol, clients manage the self-destruct sequence.
+      allow update, delete: if request.auth != null;
+    }
+
+    // Default deny for any other collections to ensure maximum security.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
